@@ -48,10 +48,10 @@ spec:
                   mountPath: /scripts
                   readOnly: true
                 - name: jellyfin-config
-                  mountPath: /srv/jellyfin/config
+                  mountPath: /mnt/sp-slc-1/jellyfin/config
                   readOnly: true
                 - name: jellyfin-media
-                  mountPath: /srv/jellyfin/media
+                  mountPath: /mnt/sp-slc-1/jellyfin/media
                   readOnly: true
               resources:
                 requests:
@@ -66,9 +66,9 @@ spec:
                 defaultMode: 0555
             - name: jellyfin-config
               hostPath:
-                path: /srv/jellyfin/config
+                path: /mnt/sp-slc-1/jellyfin/config
                 type: Directory
             - name: jellyfin-media
               hostPath:
-                path: /srv/jellyfin/media
+                path: /mnt/sp-slc-1/jellyfin/media
                 type: Directory

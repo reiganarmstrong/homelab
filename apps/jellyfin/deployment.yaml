@@ -18,7 +18,7 @@ spec:
       labels:
         app.kubernetes.io/name: jellyfin
     spec:
-      # Pin to `pc` where /srv/jellyfin data and the Intel iGPU live.
+      # Pin to `pc` where /mnt/sp-slc-1/jellyfin data and the Intel iGPU live.
       nodeSelector:
         kubernetes.io/hostname: pc
       terminationGracePeriodSeconds: 120
@@ -77,15 +77,15 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /srv/jellyfin/config
+            path: /mnt/sp-slc-1/jellyfin/config
             type: Directory
         - name: cache
           hostPath:
-            path: /srv/jellyfin/cache
+            path: /mnt/sp-slc-1/jellyfin/cache
             type: Directory
         - name: media
           hostPath:
-            path: /srv/jellyfin/media
+            path: /mnt/sp-slc-1/jellyfin/media
             type: Directory
         - name: dri-render
           hostPath:

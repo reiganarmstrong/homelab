@@ -24,12 +24,12 @@ spec:
             kubernetes.io/hostname: pc
           containers:
             - name: backup
-              image: public.ecr.aws/aws-cli/aws-cli:2.24.22
+              image: postgres:14-alpine
               command:
-                - /bin/bash
+                - /bin/sh
                 - -ec
                 - |
-                  yum install -y -q postgresql15 gzip >/dev/null
+                  apk add --no-cache -q aws-cli bash coreutils gzip tzdata
                   /scripts/backup.sh
               env:
                 - name: AWS_REGION
@@ -42,7 +42,7 @@ spec:
                   mountPath: /scripts
                   readOnly: true
                 - name: library
-                  mountPath: /srv/immich/library
+                  mountPath: /mnt/sp-slc-1/immich/library
                   readOnly: true
               resources:
                 requests:
@@ -57,5 +57,5 @@ spec:
                 defaultMode: 0555
             - name: library
               hostPath:
-                path: /srv/immich/library
+                path: /mnt/sp-slc-1/immich/library
                 type: Directory

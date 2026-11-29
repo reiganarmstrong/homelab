@@ -90,7 +90,7 @@ spec:
       volumes:
         - name: library
           hostPath:
-            path: /srv/immich/library
+            path: /mnt/sp-slc-1/immich/library
             type: Directory
         - name: dri
           hostPath:

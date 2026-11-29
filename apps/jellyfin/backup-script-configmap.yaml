@@ -62,7 +62,7 @@ data:
 
     archive="${tmpdir}/jellyfin-state-${local_date}-v${safe_version}.tar.zst"
     log "Creating zstd-compressed config archive"
-    tar --zstd -cf "$archive" -C /srv/jellyfin config
+    tar -cf - -C /mnt/sp-slc-1/jellyfin config | zstd -q -o "$archive"
     zstd --test --quiet "$archive"
 
     log "Scaling deployment/jellyfin back to 1"
@@ -83,7 +83,7 @@ data:
 
     log "Incrementally syncing /media to S3 Glacier Deep Archive (no remote deletion)"
     aws s3 sync \
-      /srv/jellyfin/media/ \
+      /mnt/sp-slc-1/jellyfin/media/ \
       "s3://${S3_BUCKET}/media/" \
       --region "$AWS_REGION" \
       --storage-class DEEP_ARCHIVE \

@@ -67,7 +67,7 @@ spec:
       volumes:
         - name: data
           hostPath:
-            path: /srv/immich/postgres
+            path: /mnt/sp-slc-1/immich/postgres
             type: Directory
         - name: dshm
           emptyDir:

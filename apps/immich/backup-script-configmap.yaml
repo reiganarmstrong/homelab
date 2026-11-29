@@ -62,7 +62,7 @@ data:
 
     log "Incrementally syncing critical Immich files to Deep Archive"
     aws s3 sync \
-      /srv/immich/library/ \
+      /mnt/sp-slc-1/immich/library/ \
       "s3://${S3_BUCKET}/media/" \
       --region "$AWS_REGION" \
       --exclude "*" \
