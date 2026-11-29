@@ -40,10 +40,8 @@ spec:
             - name: TZ
               value: America/New_York
           securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
+            # Required for containerd cgroup device access to /dev/dri/renderD128 (Intel Arc QuickSync/VAAPI).
+            privileged: true
           volumeMounts:
             - name: config
               mountPath: /config
