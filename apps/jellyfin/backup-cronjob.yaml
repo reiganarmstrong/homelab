@@ -8,6 +8,9 @@ metadata:
 spec:
   schedule: "0 6 * * *"
   timeZone: America/New_York
+  # Temporarily paused while Blu-ray rips are being encoded to AV1 so 6 GB remuxes
+  # aren't uploaded to Glacier Deep Archive (180-day minimum storage duration).
+  suspend: true
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
