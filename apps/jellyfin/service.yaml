@@ -6,7 +6,9 @@ metadata:
   labels:
     app.kubernetes.io/name: jellyfin
 spec:
-  type: ClusterIP
+  # LoadBalancer (k3s ServiceLB) exposes Jellyfin on the LAN at http://<node-ip>:8096
+  # for smart TVs and other devices not on Tailscale, while Tailscale Ingress serves HTTPS remotely.
+  type: LoadBalancer
   selector:
     app.kubernetes.io/name: jellyfin
   ports:
