@@ -64,6 +64,7 @@ metadata:
   namespace: immich
   annotations:
     tailscale.com/funnel: "true"
+    tailscale.com/tags: "tag:k8s-funnel"
 spec:
   ingressClassName: tailscale
   tls:
