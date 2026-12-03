@@ -1,0 +1,76 @@
+# Exposes Immich public share links only via Tailscale Funnel at:
+#   https://immich-share.tail2b6521.ts.net
+# Keeps the main Immich UI/API private on the tailnet.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: immich-public-proxy
+  namespace: immich
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: immich-public-proxy
+  template:
+    metadata:
+      labels:
+        app: immich-public-proxy
+    spec:
+      containers:
+        - name: immich-public-proxy
+          image: ghcr.io/alangrainger/immich-public-proxy:4.2.0
+          ports:
+            - containerPort: 3000
+          env:
+            - name: IMMICH_URL
+              value: http://immich-server:2283
+            - name: PUBLIC_BASE_URL
+              value: https://immich-share.tail2b6521.ts.net
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            httpGet:
+              path: /share/healthcheck
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /share/healthcheck
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: immich-public-proxy
+  namespace: immich
+spec:
+  selector:
+    app: immich-public-proxy
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: immich-public-proxy
+  namespace: immich
+  annotations:
+    tailscale.com/funnel: "true"
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - immich-share
+  defaultBackend:
+    service:
+      name: immich-public-proxy
+      port:
+        number: 3000

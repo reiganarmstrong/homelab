@@ -11,5 +11,6 @@ resources:
   - machine-learning.yaml
   - server.yaml
   - ingress.yaml
+  - public-proxy.yaml
   - backup-script-configmap.yaml
   - backup-cronjob.yaml
