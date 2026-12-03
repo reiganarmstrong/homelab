@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "America/New_York",
+  "argocd": {
+    "managerFilePatterns": [
+      "/(^|/)apps/applications/.+\\.ya?ml$/",
+      "/(^|/)infrastructure/applications/.+\\.ya?ml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/(^|/)apps/.+\\.ya?ml$/",
+      "/(^|/)infrastructure/.+\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Ignore locally built images",
+      "matchPackageNames": [
+        "/^localhost\\//"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Group Beszel hub and agents so versions stay in sync",
+      "groupName": "beszel",
+      "matchPackageNames": [
+        "/^henrygd\\/beszel/"
+      ]
+    },
+    {
+      "description": "Group Immich server and machine-learning so versions stay in sync",
+      "groupName": "immich",
+      "matchPackageNames": [
+        "ghcr.io/immich-app/immich-server",
+        "ghcr.io/immich-app/immich-machine-learning"
+      ]
+    },
+    {
+      "description": "Do not auto-bump Immich Postgres or Valkey majors",
+      "matchPackageNames": [
+        "ghcr.io/immich-app/postgres",
+        "docker.io/valkey/valkey",
+        "postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    }
+  ]
+}

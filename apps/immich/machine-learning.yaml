@@ -38,7 +38,7 @@ spec:
           - 991
       containers:
         - name: immich-machine-learning
-          image: ghcr.io/immich-app/immich-machine-learning:v3.3.5-openvino
+          image: ghcr.io/immich-app/immich-machine-learning:v3.4.1-openvino
           ports:
             - name: http
               containerPort: 3003

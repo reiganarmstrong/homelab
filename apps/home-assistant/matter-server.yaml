@@ -23,7 +23,7 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       containers:
         - name: matter-server
-          image: ghcr.io/matter-js/matterjs-server:stable
+          image: ghcr.io/matter-js/matterjs-server:1.6.1
           env:
             - name: TZ
               value: America/New_York
