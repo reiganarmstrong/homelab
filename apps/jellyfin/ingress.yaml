@@ -5,6 +5,8 @@ kind: Ingress
 metadata:
   name: jellyfin
   namespace: jellyfin
+  annotations:
+    tailscale.com/tags: "tag:k8s-media"
 spec:
   ingressClassName: tailscale
   tls:
