@@ -1,0 +1,59 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Workouts PWA (https://github.com/reiganarmstrong/workouts-pwa) with its bundled
+# Postgres, exposed privately at https://workouts.tail2b6521.ts.net.
+# Bump the ref + image tag together to upgrade.
+namespace: workouts
+
+resources:
+  - namespace.yaml
+  - external-secret.yaml
+  - https://github.com/reiganarmstrong/workouts-pwa//deploy/kustomize/overlays/tailscale-with-postgres?ref=53b795a2b44e39017cdb85a4f2aa53fd73a13425
+
+images:
+  - name: ghcr.io/owner/workouts-pwa
+    newName: ghcr.io/reiganarmstrong/workouts-pwa
+    newTag: sha-53b795a
+
+patches:
+  # Passkeys + Web Push are bound to this exact HTTPS origin.
+  - target:
+      kind: ConfigMap
+      name: workouts-config
+    patch: |-
+      - op: replace
+        path: /data/WEBAUTHN_RP_ID
+        value: workouts.tail2b6521.ts.net
+      - op: replace
+        path: /data/WEBAUTHN_ORIGIN
+        value: https://workouts.tail2b6521.ts.net
+      - op: replace
+        path: /data/VAPID_SUBJECT
+        value: https://workouts.tail2b6521.ts.net
+  # Same tag as Jellyfin/Immich so family devices can reach it.
+  - target:
+      kind: Ingress
+      name: workouts-tailscale
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          tailscale.com/tags: "tag:k8s-media"
+  # Image is amd64-only; Postgres uses local-path storage on pc.
+  - target:
+      kind: Deployment
+      name: workouts
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          kubernetes.io/hostname: pc
+  - target:
+      kind: StatefulSet
+      name: workouts-postgres
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          kubernetes.io/hostname: pc

@@ -29,7 +29,8 @@ jobs:
             apps/home-assistant \
             apps/jellyfin \
             apps/immich \
-            apps/qwen-asr; do
+            apps/qwen-asr \
+            apps/workouts; do
             echo "Building $dir..."
             kustomize build "$dir" | kubeconform \
               -strict \
