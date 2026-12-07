@@ -49,6 +49,9 @@ patches:
         path: /spec/template/spec/nodeSelector
         value:
           kubernetes.io/hostname: pc
+  # pc's AppArmor blocks signals inside containers, which hangs the image's gosu
+  # step and pg_ctl (same workaround as immich's database). Run as the image's
+  # postgres user (uid 70) so the entrypoint never needs gosu.
   - target:
       kind: StatefulSet
       name: workouts-postgres
@@ -57,3 +60,11 @@ patches:
         path: /spec/template/spec/nodeSelector
         value:
           kubernetes.io/hostname: pc
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          runAsUser: 70
+          runAsGroup: 70
+          fsGroup: 70
+          appArmorProfile:
+            type: Unconfined
