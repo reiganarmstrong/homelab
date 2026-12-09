@@ -11,3 +11,5 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - livesync-cli-pvc.yaml
+  - livesync-cli-deployment.yaml

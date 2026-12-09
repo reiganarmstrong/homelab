@@ -1,0 +1,15 @@
+# PersistentVolumeClaim using k3s's built-in `local-path` StorageClass.
+# Stores livesync-cli's PouchDB sync state and .livesync/settings.json so pod
+# restarts resume syncing cleanly without re-running initial setup/fetch.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: livesync-cli-data
+  namespace: obsidian-livesync
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi

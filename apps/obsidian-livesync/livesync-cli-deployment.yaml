@@ -1,0 +1,68 @@
+# Headless Self-hosted LiveSync client that continuously mirrors the CouchDB
+# vault to /home/reagan/obsidian-vault on `pc` so local agents (e.g. T3 Code)
+# can read and write plain Markdown/attachment files without touching CouchDB
+# credentials or E2EE passphrases.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: livesync-cli
+  namespace: obsidian-livesync
+  labels:
+    app.kubernetes.io/name: livesync-cli
+spec:
+  replicas: 1
+  # Recreate strategy is required because `local-path` PVCs are ReadWriteOnce (RWO)
+  # and only one daemon should watch /home/reagan/obsidian-vault at a time.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: livesync-cli
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: livesync-cli
+    spec:
+      # Pin to `pc` so the pod accesses /home/reagan/obsidian-vault and its
+      # local-path PVC on the same host where T3 Code runs.
+      nodeSelector:
+        kubernetes.io/hostname: pc
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: livesync-cli
+          image: ghcr.io/vrtmrz/livesync-cli:1.0.54-cli
+          args:
+            - --vault
+            - /vault
+            - daemon
+          env:
+            - name: TZ
+              value: America/New_York
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: vault
+              mountPath: /vault
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: livesync-cli-data
+        - name: vault
+          hostPath:
+            path: /home/reagan/obsidian-vault
+            type: DirectoryOrCreate
