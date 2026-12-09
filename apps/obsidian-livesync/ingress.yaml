@@ -1,0 +1,17 @@
+# Exposes CouchDB for Obsidian Self-hosted LiveSync privately on your Tailnet at:
+#   https://livesync.<your-tailnet>.ts.net
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: couchdb
+  namespace: obsidian-livesync
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - livesync
+  defaultBackend:
+    service:
+      name: couchdb
+      port:
+        number: 5984

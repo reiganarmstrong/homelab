@@ -40,11 +40,12 @@
       ]
     },
     {
-      "description": "Do not auto-bump Immich Postgres or Valkey majors",
+      "description": "Do not auto-bump database or cache majors",
       "matchPackageNames": [
         "ghcr.io/immich-app/postgres",
         "docker.io/valkey/valkey",
-        "postgres"
+        "postgres",
+        "couchdb"
       ],
       "matchUpdateTypes": [
         "major"

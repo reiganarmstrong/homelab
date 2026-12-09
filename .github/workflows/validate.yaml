@@ -30,7 +30,8 @@ jobs:
             apps/jellyfin \
             apps/immich \
             apps/qwen-asr \
-            apps/workouts; do
+            apps/workouts \
+            apps/obsidian-livesync; do
             echo "Building $dir..."
             kustomize build "$dir" | kubeconform \
               -strict \

@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: couchdb
+  namespace: obsidian-livesync
+  labels:
+    app.kubernetes.io/name: couchdb
+spec:
+  replicas: 1
+  # Recreate strategy is required because `local-path` PVCs are ReadWriteOnce (RWO):
+  # Kubernetes must stop the old pod before attaching the volume to the new pod.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: couchdb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: couchdb
+    spec:
+      # Pin stateful local-path workloads to the `pc` node so the pod always
+      # schedules onto the machine that holds its local disk volume.
+      nodeSelector:
+        kubernetes.io/hostname: pc
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 5984
+        runAsGroup: 5984
+        fsGroup: 5984
+      initContainers:
+        - name: copy-config
+          image: couchdb:3.5.3
+          command:
+            - sh
+            - -c
+            - cp /config/10-livesync.ini /opt/couchdb/etc/local.d/10-livesync.ini
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: local-d
+              mountPath: /opt/couchdb/etc/local.d
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      containers:
+        - name: couchdb
+          image: couchdb:3.5.3
+          ports:
+            - name: http
+              containerPort: 5984
+              protocol: TCP
+          env:
+            - name: COUCHDB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: couchdb-secrets
+                  key: COUCHDB_USER
+            - name: COUCHDB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: couchdb-secrets
+                  key: COUCHDB_PASSWORD
+            - name: TZ
+              value: America/New_York
+          volumeMounts:
+            - name: data
+              mountPath: /opt/couchdb/data
+            - name: local-d
+              mountPath: /opt/couchdb/etc/local.d
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            httpGet:
+              path: /_up
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /_up
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: couchdb-data
+        - name: config
+          configMap:
+            name: couchdb-config
+        - name: local-d
+          emptyDir: {}
