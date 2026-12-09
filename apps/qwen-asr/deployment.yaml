@@ -1,4 +1,5 @@
 # OpenAI-compatible Qwen3-ASR transcription API (sidecar pattern):
+# - `download-models` initContainer: ensures pinned GGUF weights exist & pass SHA256
 # - `qwen-backend`: runs Qwen3-ASR 1.7B on the Intel Arc A750 Vulkan GPU (localhost:8177)
 # - `openai-gateway`: authenticates Bearer tokens and exposes OpenAI API on :8178
 apiVersion: apps/v1
@@ -20,32 +21,71 @@ spec:
       labels:
         app.kubernetes.io/name: qwen-asr
     spec:
-      # Strictly pin to `pc` (Intel Arc A750 GPU + GGUF models live here; never schedule on `pi`).
+      # Strictly pin to `pc` (Intel Arc A750 GPU lives here; never schedule on `pi`).
       nodeSelector:
         kubernetes.io/hostname: pc
       enableServiceLinks: false
       securityContext:
-        runAsUser: 994
-        runAsGroup: 980
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
         # Host `video` (44) and `render` (991) groups grant Intel Arc Vulkan GPU access.
         supplementalGroups:
           - 44
           - 991
+      initContainers:
+        - name: download-models
+          image: localhost/qwen-asr:v1
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -eu
+            - -c
+            - |
+              fetch() {
+                file="/models/$1"
+                url="$2"
+                sha="$3"
+                if [ -f "$file" ] && printf '%s  %s\n' "$sha" "$file" | sha256sum -c - >/dev/null 2>&1; then
+                  echo "Verified $1"
+                  return 0
+                fi
+                echo "Downloading $1..."
+                tmp="${file}.tmp"
+                rm -f "$tmp"
+                curl -fSL --retry 3 --retry-delay 5 -o "$tmp" "$url"
+                printf '%s  %s\n' "$sha" "$tmp" | sha256sum -c -
+                mv "$tmp" "$file"
+              }
+              fetch \
+                "Qwen3-ASR-1.7B-Q8_0.gguf" \
+                "https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf/resolve/0e0a596e3959c3f3f2ab7d443a5b6f0f4a4bba6f/Qwen3-ASR-1.7B-Q8_0.gguf" \
+                "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7"
+              fetch \
+                "silero-vad-v6.2-F32.gguf" \
+                "https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/a9b2d61c20ae4ddf3644edb34969e8185a485448/silero-vad-v6.2-F32.gguf" \
+                "0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6"
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: models
+              mountPath: /models
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
       containers:
         - name: qwen-backend
-          image: localhost/qwen-asr-runtime:ubuntu26.04
+          image: localhost/qwen-asr:v1
           imagePullPolicy: IfNotPresent
-          command: ["python3", "/opt/handy-stt/qwen_backend.py"]
-          workingDir: /var/lib/handy-stt
+          command: ["python3", "/app/qwen_backend.py"]
           env:
-            - name: PYTHONPATH
-              value: /opt/handy-stt/qwen-source/bindings/python/src
-            - name: TRANSCRIBE_LIBRARY
-              value: /opt/handy-stt/qwen-build/src/libtranscribe.so
             - name: HANDY_MODEL_PATH
-              value: /var/lib/handy-stt/models/Qwen3-ASR-1.7B-Q8_0.gguf
+              value: /models/Qwen3-ASR-1.7B-Q8_0.gguf
             - name: HANDY_VAD_PATH
-              value: /var/lib/handy-stt/models/silero-vad-v6.2-F32.gguf
+              value: /models/silero-vad-v6.2-F32.gguf
             - name: HANDY_MODEL_ID
               value: qwen3-asr-1.7b
             - name: HANDY_GPU_MATCH
@@ -56,19 +96,14 @@ spec:
               value: en
             - name: HANDY_BACKEND_PORT
               value: "8177"
-            - name: PYTHONUNBUFFERED
-              value: "1"
             - name: XDG_CACHE_HOME
               value: /tmp
           securityContext:
             # Required for containerd cgroup device access to /dev/dri/renderD128 (Intel Arc Vulkan).
             privileged: true
           volumeMounts:
-            - name: app-code
-              mountPath: /opt/handy-stt
-              readOnly: true
             - name: models
-              mountPath: /var/lib/handy-stt/models
+              mountPath: /models
               readOnly: true
             - name: dri
               mountPath: /dev/dri
@@ -89,29 +124,16 @@ spec:
               memory: 6Gi
 
         - name: openai-gateway
-          image: localhost/qwen-asr-runtime:ubuntu26.04
+          image: localhost/qwen-asr:v1
           imagePullPolicy: IfNotPresent
-          command:
-            - python3
-            - -c
-            - |
-              import os, pathlib, sys
-              sys.path.insert(0, "/opt/handy-stt")
-              from http.server import ThreadingHTTPServer
-              import gateway
-              key = pathlib.Path(os.environ["HANDY_API_KEY_FILE"]).read_text().strip()
-              handler = gateway.make_handler(
-                  os.environ["HANDY_BACKEND_URL"],
-                  key,
-                  os.environ["HANDY_MODEL_ID"],
-                  timeout=int(os.environ.get("HANDY_REQUEST_TIMEOUT", "300")),
-              )
-              ThreadingHTTPServer(("0.0.0.0", int(os.environ["HANDY_API_PORT"])), handler).serve_forever()
+          command: ["python3", "/app/gateway.py"]
           ports:
             - name: http
               containerPort: 8178
               protocol: TCP
           env:
+            - name: HANDY_API_HOST
+              value: "0.0.0.0"
             - name: HANDY_API_KEY_FILE
               value: /etc/qwen-asr-secrets/api-key
             - name: HANDY_BACKEND_URL
@@ -122,14 +144,9 @@ spec:
               value: qwen3-asr-1.7b
             - name: HANDY_REQUEST_TIMEOUT
               value: "300"
-            - name: PYTHONUNBUFFERED
-              value: "1"
           securityContext:
             allowPrivilegeEscalation: false
           volumeMounts:
-            - name: app-code
-              mountPath: /opt/handy-stt
-              readOnly: true
             - name: secrets
               mountPath: /etc/qwen-asr-secrets
               readOnly: true
@@ -153,14 +170,9 @@ spec:
               memory: 128Mi
 
       volumes:
-        - name: app-code
-          hostPath:
-            path: /opt/handy-stt
-            type: Directory
         - name: models
-          hostPath:
-            path: /var/lib/handy-stt/models
-            type: Directory
+          persistentVolumeClaim:
+            claimName: qwen-asr-models
         - name: dri
           hostPath:
             path: /dev/dri

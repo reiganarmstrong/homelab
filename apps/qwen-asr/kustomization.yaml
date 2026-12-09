@@ -5,6 +5,7 @@ namespace: qwen-asr
 
 resources:
   - namespace.yaml
+  - pvc.yaml
   - external-secret.yaml
   - deployment.yaml
   - service.yaml

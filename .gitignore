@@ -11,3 +11,10 @@ kubeconfig
 .idea/
 *.swp
 *.tmp
+
+# Local Kubernetes learning notes (git-ignored)
+learn-k8s/
+
+# Python bytecode
+__pycache__/
+*.pyc
