@@ -33,14 +33,14 @@ Instead of SSHing into your server and running `docker compose up -d`:
 You only manually apply **one** file during bootstrap: [`bootstrap/argocd/root-app.yaml`](../bootstrap/argocd/root-app.yaml).
 
 That single root `Application` watches:
-- `infrastructure/applications/` (cluster-wide plumbing: ESO, AWS SSM config, Tailscale Operator)
-- `apps/applications/` (your services: Beszel, and later Jellyfin, Immich, Nextcloud)
+- `infrastructure/applications/` (cluster-wide plumbing: ESO, AWS SSM config, Tailscale Operator, Argo CD Ingress)
+- `apps/applications/` (your services: Beszel, Home Assistant, Jellyfin, Immich, Qwen3-ASR, Workouts, Obsidian LiveSync)
 
 **Sync Waves** (`argocd.argoproj.io/sync-wave`) tell Argo CD what order to deploy things in:
 - **Wave 0**: External Secrets Operator (installs the secret-syncing controller)
 - **Wave 1**: `ClusterSecretStore` (connects ESO to AWS SSM Parameter Store)
 - **Wave 2**: Tailscale Operator (pulls its OAuth credentials via ESO, then starts proxying)
-- **Wave 3**: Apps & Ingresses (Beszel Hub, Argo CD Tailscale Ingress)
+- **Wave 3**: Apps & Ingresses (Argo CD Tailscale Ingress and all workloads in `apps/applications/`)
 
 ---
 

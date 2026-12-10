@@ -64,10 +64,30 @@ Before deploying the Tailscale Kubernetes Operator, add these tag owners to your
 ```json
 "tagOwners": {
   "tag:k8s-operator": [],
-  "tag:k8s": ["tag:k8s-operator"]
+  "tag:k8s": ["tag:k8s-operator"],
+  "tag:k8s-media": ["tag:k8s-operator"],
+  "tag:k8s-funnel": ["tag:k8s-operator"]
 }
 ```
+
+- `tag:k8s` — default tag for private homelab Ingresses (Argo CD, Beszel, Home Assistant, Qwen3-ASR, Obsidian LiveSync)
+- `tag:k8s-media` — shared tag for family-accessible apps (Jellyfin, Immich, Workouts)
+- `tag:k8s-funnel` — Tailscale Funnel tag for selectively public endpoints (Immich Public Proxy)
 
 Then create an OAuth client (Admin Console → Settings → OAuth clients) with:
 - **Devices → Core**: Write (`tag:k8s-operator`)
 - **Keys → Auth Keys**: Write (`tag:k8s-operator`)
+
+## 5. SSM Parameters Used Across Workloads
+
+All application secrets live under `/homelab/*` as Standard `SecureString` parameters and are synced by `ExternalSecret` manifests:
+
+| Component | Parameter Paths |
+| :--- | :--- |
+| **Tailscale Operator** | `/homelab/tailscale/oauth-client-id`, `/homelab/tailscale/oauth-client-secret` |
+| **Beszel** | `/homelab/beszel/agent-key` |
+| **Jellyfin Backups** | `/homelab/jellyfin/s3-bucket`, `/homelab/jellyfin/aws-access-key-id`, `/homelab/jellyfin/aws-secret-access-key` |
+| **Immich & Backups** | `/homelab/immich/db-password`, `/homelab/immich/s3-bucket`, `/homelab/immich/aws-access-key-id`, `/homelab/immich/aws-secret-access-key` |
+| **Qwen3-ASR** | `/homelab/qwen-asr/api-key` |
+| **Workouts PWA** | `/homelab/workouts/bootstrap-secret`, `/homelab/workouts/vapid-public-key`, `/homelab/workouts/vapid-private-key`, `/homelab/workouts/postgres-password` |
+| **Obsidian LiveSync** | `/homelab/obsidian-livesync/couchdb-user`, `/homelab/obsidian-livesync/couchdb-password` |
