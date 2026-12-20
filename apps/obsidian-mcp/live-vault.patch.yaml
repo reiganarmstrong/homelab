@@ -1,0 +1,7 @@
+- op: replace
+  path: /spec/template/spec/volumes/3
+  value:
+    name: vault
+    hostPath:
+      path: /home/reagan/obsidian-vault
+      type: Directory
