@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: obsidian-mcp
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: obsidian-mcp}
+  template:
+    metadata:
+      labels: {app: obsidian-mcp}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: pc
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: install-tunnel
+          image: &image ghcr.io/reiganarmstrong/obsidian-mcp:dc2867b9112ea40a5828894ecd685944496a41aa
+          command: [python, /scripts/install.py]
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: tunnel, mountPath: /opt/tunnel}
+          resources: &resources
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: "1", memory: 512Mi}
+      containers:
+        - name: vault
+          image: *image
+          securityContext: *locked
+          resources: *resources
+          env:
+            - {name: HOST, value: "0.0.0.0"}
+            - {name: VAULT_ROOT, value: /vault}
+            - {name: NOTES_DIR, value: dots/notes}
+            - {name: ATTACHMENTS_DIR, value: dots/attachments}
+            - name: MCP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: obsidian-mcp, key: MCP_TOKEN}
+          ports:
+            - {name: mcp, containerPort: 8000}
+          readinessProbe:
+            httpGet: {path: /healthz, port: mcp}
+          volumeMounts:
+            - {name: vault, mountPath: /vault}
+        - name: tunnel
+          image: *image
+          command: [/opt/tunnel/tunnel-client]
+          args:
+            - run
+            - --mcp.server-url=http://127.0.0.1:8000/mcp
+            - "--mcp.extra-headers=X-Vault-Token: env:MCP_TOKEN"
+            - "--mcp.discovery-extra-headers=X-Vault-Token: env:MCP_TOKEN"
+            - --mcp.oauth-discovery=disabled
+            - --mcp.startup-wait-timeout=30s
+          envFrom:
+            - secretRef: {name: obsidian-mcp}
+          env:
+            - {name: HOME, value: /tmp}
+          securityContext: *locked
+          resources: *resources
+          readinessProbe:
+            exec:
+              command: [python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+            timeoutSeconds: 4
+          volumeMounts:
+            - {name: tunnel, mountPath: /opt/tunnel, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: scripts
+          configMap: {name: tunnel-installer}
+        - name: tunnel
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: vault
+          emptyDir: {}
