@@ -34,7 +34,7 @@ You only manually apply **one** file during bootstrap: [`bootstrap/argocd/root-a
 
 That single root `Application` watches:
 - `infrastructure/applications/` (cluster-wide plumbing: ESO, AWS SSM config, Tailscale Operator, Argo CD Ingress)
-- `apps/applications/` (your services: Beszel, Home Assistant, Jellyfin, Immich, Qwen3-ASR, Workouts, Obsidian LiveSync)
+- `apps/applications/` (your services: Beszel, Home Assistant, Jellyfin, Immich, Qwen3-ASR, Workouts, Obsidian LiveSync, Obsidian MCP, Vikunja)
 
 **Sync Waves** (`argocd.argoproj.io/sync-wave`) tell Argo CD what order to deploy things in:
 - **Wave 0**: External Secrets Operator (installs the secret-syncing controller)
