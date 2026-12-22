@@ -70,7 +70,7 @@ Before deploying the Tailscale Kubernetes Operator, add these tag owners to your
 }
 ```
 
-- `tag:k8s` — default tag for private homelab Ingresses (Argo CD, Beszel, Home Assistant, Qwen3-ASR, Obsidian LiveSync)
+- `tag:k8s` — default tag for private homelab Ingresses (Argo CD, Beszel, Home Assistant, Qwen3-ASR, Obsidian LiveSync, Obsidian MCP, Vikunja)
 - `tag:k8s-media` — shared tag for family-accessible apps (Jellyfin, Immich, Workouts)
 - `tag:k8s-funnel` — Tailscale Funnel tag for selectively public endpoints (Immich Public Proxy)
 
@@ -91,3 +91,5 @@ All application secrets live under `/homelab/*` as Standard `SecureString` param
 | **Qwen3-ASR** | `/homelab/qwen-asr/api-key` |
 | **Workouts PWA** | `/homelab/workouts/bootstrap-secret`, `/homelab/workouts/vapid-public-key`, `/homelab/workouts/vapid-private-key`, `/homelab/workouts/postgres-password` |
 | **Obsidian LiveSync** | `/homelab/obsidian-livesync/couchdb-user`, `/homelab/obsidian-livesync/couchdb-password` |
+| **Obsidian MCP** | `/homelab/obsidian-mcp/token`, `/homelab/obsidian-mcp/tunnel-id`, `/homelab/obsidian-mcp/runtime-key` |
+| **Vikunja** | `/homelab/vikunja/db-password`, `/homelab/vikunja/jwt-secret`, `/homelab/vikunja/mcp-auth-header`, `/homelab/vikunja/tunnel-id`, `/homelab/vikunja/runtime-key` |

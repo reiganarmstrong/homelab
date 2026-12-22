@@ -6,6 +6,7 @@ A multi-node, mixed-architecture **Kubernetes (`k3s`) + GitOps (`Argo CD`)** hom
 - **GitOps**: [Argo CD](https://argo-cd.readthedocs.io/) using the **App-of-Apps** pattern with Sync Waves (`prune: true`, `selfHeal: true`)
 - **Secrets Management**: [External Secrets Operator (ESO)](https://external-secrets.io/) synced from **AWS Systems Manager (SSM) Parameter Store** (Standard `SecureString` — $0/mo, zero plaintext secrets in Git)
 - **Networking & HTTPS**: [Tailscale Kubernetes Operator](https://tailscale.com/kb/1236/kubernetes-operator) — containerized Tailscale proxies giving every app a private `https://<app>.<tailnet>.ts.net` URL with automatic TLS, ACL tag scoping (`tag:k8s`, `tag:k8s-media`), selective Tailscale Funnel (`tag:k8s-funnel`) for public share links, and zero open router ports
+- **Private Cloud AI (MCP Tunnels)**: Outbound-only [OpenAI Secure MCP Tunnel](https://github.com/openai/tunnel-client) (`tunnel-client` sidecar verified by `install.py` initContainer) exposing private in-cluster MCP endpoints (`obsidian-mcp`, `vikunja`) to ChatGPT / Dots with zero public ingress or Funnel exposure
 - **CI Validation**: GitHub Actions validating Kustomize builds and Kubernetes schemas (`kubeconform -strict`) on every push/PR
 - **Dependency Automation**: [Renovate](https://docs.renovatebot.com/) ([`renovate.json`](renovate.json)) managing Kubernetes image and Argo CD Helm chart updates with version grouping and safe major-bump guards for databases/caches
 
@@ -32,7 +33,9 @@ Argo CD (root-app / App-of-Apps)
                  │    └─ Public Proxy  (https://immich-share.<tailnet>.ts.net)   [Tailscale Funnel]
                  ├── Qwen3-ASR         (https://qwen-asr.<tailnet>.ts.net)       [pc, Intel Arc Vulkan]
                  ├── Workouts PWA      (https://workouts.<tailnet>.ts.net)       [pc, remote Kustomize + Postgres]
-                 └── Obsidian LiveSync (https://livesync.<tailnet>.ts.net)       [pc, CouchDB + livesync-cli]
+                 ├── Obsidian LiveSync (https://livesync.<tailnet>.ts.net)       [pc, CouchDB + livesync-cli]
+                 ├── Obsidian MCP      (https://obsidian-mcp.<tailnet>.ts.net)   [pc, Vault MCP + OpenAI tunnel sidecar]
+                 └── Vikunja           (https://vikunja.<tailnet>.ts.net)        [pc, Postgres 16 + CalDAV + MCP + OpenAI tunnel]
 ```
 
 ---
@@ -49,6 +52,8 @@ Argo CD (root-app / App-of-Apps)
 | **Qwen3-ASR** | `pc` | `https://qwen-asr.*` | Self-contained OpenAI-compatible speech-to-text API (`apps/qwen-asr`, local image `localhost/qwen-asr:v1` with `transcribe.cpp` + `ffmpeg`), Intel Arc A750 Vulkan GPU backend + Bearer-authenticated gateway sidecar + SHA256-verified GGUF model initContainer |
 | **Workouts PWA** | `pc` | `https://workouts.*` | Remote Kustomize overlay pulling [`workouts-pwa`](https://github.com/reiganarmstrong/workouts-pwa) + bundled Postgres, WebAuthn Passkeys & Web Push config, `tag:k8s-media` |
 | **Obsidian LiveSync** | `pc` | `https://livesync.*` | CouchDB backend for Obsidian Self-hosted LiveSync + headless `livesync-cli` daemon mirroring the vault to `/home/reagan/obsidian-vault` on `pc` |
+| **Obsidian MCP** | `pc` | `https://obsidian-mcp.*` | Private Markdown vault MCP server mounting `/home/reagan/obsidian-vault`, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots |
+| **Vikunja** | `pc` | `https://vikunja.*` | Self-hosted tasks/reminders (`v2.9.1`) + PostgreSQL 16, Apple Reminders CalDAV sync (`/dav/`), built-in `/api/v2/mcp` for local agents, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots |
 
 ---
 
@@ -73,7 +78,9 @@ Argo CD (root-app / App-of-Apps)
 │   ├── immich/                 # Immich stack + OpenVINO ML + Public Proxy + S3 backup CronJob
 │   ├── jellyfin/               # Jellyfin + Intel QuickSync + S3 backup CronJob & RBAC
 │   ├── obsidian-livesync/      # CouchDB + headless livesync-cli vault mirror
+│   ├── obsidian-mcp/           # Private Obsidian vault MCP server + OpenAI tunnel sidecar
 │   ├── qwen-asr/               # Qwen3-ASR Dockerfile, Python backend/gateway, tests & K8s manifests
+│   ├── vikunja/                # Vikunja + Postgres 16 + CalDAV + built-in MCP + OpenAI tunnel sidecar
 │   └── workouts/               # Workouts PWA remote Kustomize overlay + ExternalSecret
 ├── docs/
 │   ├── kubernetes-101.md       # Beginner guide to Kubernetes & GitOps in this repo
@@ -112,4 +119,6 @@ Argo CD (root-app / App-of-Apps)
 - [x] **Qwen3-ASR OpenAI Endpoint** (`apps/qwen-asr`, self-contained `transcribe.cpp` + `ffmpeg` image, Intel Arc Vulkan GPU sidecar pattern, pinned to `pc`)
 - [x] **Workouts PWA** (`apps/workouts`, remote Kustomize overlay + Postgres, pinned to `pc`)
 - [x] **Obsidian Self-hosted LiveSync** (`apps/obsidian-livesync`, CouchDB + headless `livesync-cli` local vault mirror, pinned to `pc`)
+- [x] **Obsidian MCP** (`apps/obsidian-mcp`, private vault MCP + `NetworkPolicy` + outbound-only OpenAI Secure MCP Tunnel sidecar for ChatGPT / Dots, pinned to `pc`)
+- [x] **Vikunja** (`apps/vikunja`, Vikunja + Postgres 16 + Apple Reminders CalDAV + built-in `/api/v2/mcp` + outbound-only OpenAI Secure MCP Tunnel sidecar, pinned to `pc`)
 - [x] Automated dependency PRs via **Renovate** ([`renovate.json`](renovate.json))
