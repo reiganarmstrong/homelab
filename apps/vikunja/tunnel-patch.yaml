@@ -1,0 +1,75 @@
+# Phase 2 patch: attaches OpenAI's outbound-only Secure MCP Tunnel sidecar to
+# Vikunja's built-in /api/v2/mcp endpoint (mirroring apps/obsidian-mcp).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vikunja
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: install-tunnel
+          image: python:3.12-slim
+          command:
+            - python
+            - /scripts/install.py
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: tunnel
+              mountPath: /opt/tunnel
+          resources: &tunnelResources
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+      containers:
+        - name: tunnel
+          image: python:3.12-slim
+          command:
+            - /opt/tunnel/tunnel-client
+          args:
+            - run
+            - --mcp.server-url=http://127.0.0.1:3456/api/v2/mcp
+            - "--mcp.extra-headers=Authorization: env:VIKUNJA_MCP_AUTH_HEADER"
+            - "--mcp.discovery-extra-headers=Authorization: env:VIKUNJA_MCP_AUTH_HEADER"
+            - --mcp.oauth-discovery=disabled
+            - --mcp.startup-wait-timeout=30s
+          envFrom:
+            - secretRef:
+                name: vikunja-tunnel-secrets
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext: *locked
+          resources: *tunnelResources
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"
+            timeoutSeconds: 4
+          volumeMounts:
+            - name: tunnel
+              mountPath: /opt/tunnel
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: scripts
+          configMap:
+            name: tunnel-installer
+        - name: tunnel
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

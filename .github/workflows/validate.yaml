@@ -31,7 +31,9 @@ jobs:
             apps/immich \
             apps/qwen-asr \
             apps/workouts \
-            apps/obsidian-livesync; do
+            apps/obsidian-livesync \
+            apps/obsidian-mcp \
+            apps/vikunja; do
             echo "Building $dir..."
             kustomize build "$dir" | kubeconform \
               -strict \
