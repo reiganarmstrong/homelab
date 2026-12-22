@@ -52,9 +52,9 @@ spec:
           env:
             - name: VIKUNJA_SERVICE_PUBLICURL
               value: https://vikunja.tail2b6521.ts.net/
-            # Set to "false" immediately after creating your single-user account in Phase 1.
+            # Registration locked down after single-user account creation.
             - name: VIKUNJA_SERVICE_ENABLEREGISTRATION
-              value: "true"
+              value: "false"
             - name: VIKUNJA_SERVICE_TIMEZONE
               value: America/New_York
             - name: VIKUNJA_DATABASE_TYPE
@@ -72,11 +72,11 @@ spec:
                 secretKeyRef:
                   name: vikunja-secrets
                   key: DB_PASSWORD
-            - name: VIKUNJA_SERVICE_JWTSECRET
+            - name: VIKUNJA_SERVICE_SECRET
               valueFrom:
                 secretKeyRef:
                   name: vikunja-secrets
-                  key: VIKUNJA_SERVICE_JWTSECRET
+                  key: VIKUNJA_SERVICE_SECRET
             - name: TZ
               value: America/New_York
           volumeMounts:
@@ -87,6 +87,13 @@ spec:
             capabilities:
               drop:
                 - ALL
+          startupProbe:
+            httpGet:
+              path: /api/v1/info
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /api/v1/info

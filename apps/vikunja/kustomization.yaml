@@ -5,18 +5,10 @@ namespace: vikunja
 
 resources:
   - base
+  - tunnel-secret.yaml
 
-# Phase 2 (enable after creating your Vikunja account, disabling registration,
-# and storing /homelab/vikunja/{mcp-auth-header,runtime-key,tunnel-id} in AWS SSM):
-#   1. Uncomment `- tunnel-secret.yaml` under resources below.
-#   2. Uncomment the `patches` block below.
-#
-# resources:
-#   - base
-#   - tunnel-secret.yaml
-#
-# patches:
-#   - target:
-#       kind: Deployment
-#       name: vikunja
-#     path: tunnel-patch.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: vikunja
+    path: tunnel-patch.yaml
