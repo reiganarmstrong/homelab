@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: vikunja
+  namespace: vikunja
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vikunja
+  ports:
+    - name: http
+      port: 3456
+      targetPort: http
+---
+# Exposes Vikunja (Web UI, CalDAV for Apple Reminders, and /api/v2/mcp for local agents)
+# privately on your Tailnet at:
+#   https://vikunja.<your-tailnet>.ts.net
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vikunja
+  namespace: vikunja
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - vikunja
+  defaultBackend:
+    service:
+      name: vikunja
+      port:
+        number: 3456
+---
+# Restrict Vikunja ingress strictly to its Tailscale Ingress proxy pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vikunja-private
+  namespace: vikunja
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vikunja
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+          podSelector:
+            matchLabels:
+              tailscale.com/parent-resource: vikunja
+              tailscale.com/parent-resource-ns: vikunja
+              tailscale.com/parent-resource-type: ingress
+      ports:
+        - port: 3456
+          protocol: TCP
+---
+# Restrict PostgreSQL ingress strictly to the Vikunja pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vikunja-postgres-private
+  namespace: vikunja
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vikunja-postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vikunja
+      ports:
+        - port: 5432
+          protocol: TCP

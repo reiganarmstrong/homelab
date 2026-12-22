@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vikunja-postgres-data
+  namespace: vikunja
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vikunja-postgres
+  namespace: vikunja
+  labels:
+    app.kubernetes.io/name: vikunja-postgres
+spec:
+  replicas: 1
+  # Recreate is required for ReadWriteOnce local-path PVCs.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vikunja-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vikunja-postgres
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: pc
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Run directly as UID/GID 999 (postgres) so docker-entrypoint.sh skips gosu.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        # Avoid Ubuntu 26.04 AppArmor stacking denials on inter-process Postgres signals (SIGUSR1).
+        appArmorProfile:
+          type: Unconfined
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRES_USER
+              value: vikunja
+            - name: POSTGRES_DB
+              value: vikunja
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_INITDB_ARGS
+              value: "--data-checksums"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: vikunja-secrets
+                  key: DB_PASSWORD
+            - name: TZ
+              value: America/New_York
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: dshm
+              mountPath: /dev/shm
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "vikunja", "-d", "vikunja"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "vikunja", "-d", "vikunja"]
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: vikunja-postgres-data
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vikunja-postgres
+  namespace: vikunja
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vikunja-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
