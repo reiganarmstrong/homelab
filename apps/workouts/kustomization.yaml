@@ -9,12 +9,12 @@ namespace: workouts
 resources:
   - namespace.yaml
   - external-secret.yaml
-  - https://github.com/reiganarmstrong/workouts-pwa//deploy/kustomize/overlays/tailscale-with-postgres?ref=d4e0800e146a81204f69ecc1b3ed8d39091454b4
+  - https://github.com/reiganarmstrong/workouts-pwa//deploy/kustomize/overlays/tailscale-with-postgres?ref=d0a7a813638eee4b23c06a37b84ea4e4ea4ce72e
 
 images:
   - name: ghcr.io/owner/workouts-pwa
     newName: ghcr.io/reiganarmstrong/workouts-pwa
-    newTag: sha-d4e0800
+    newTag: sha-d0a7a81
 
 patches:
   # Passkeys + Web Push are bound to this exact HTTPS origin.
