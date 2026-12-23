@@ -13,5 +13,8 @@ if hashlib.sha256(data).hexdigest() != digest:
     raise SystemExit("Tunnel client digest mismatch")
 with zipfile.ZipFile(io.BytesIO(data)) as archive:
     binary = Path("/opt/tunnel/tunnel-client")
-    binary.write_bytes(archive.read(binary.name))
-    binary.chmod(0o555)
+    tmp = binary.with_suffix(".tmp")
+    tmp.unlink(missing_ok=True)
+    tmp.write_bytes(archive.read(binary.name))
+    tmp.chmod(0o555)
+    tmp.replace(binary)
