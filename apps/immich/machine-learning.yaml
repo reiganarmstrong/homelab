@@ -38,7 +38,7 @@ spec:
           - 991
       containers:
         - name: immich-machine-learning
-          image: ghcr.io/immich-app/immich-machine-learning:v3.4.1-openvino
+          image: ghcr.io/immich-app/immich-machine-learning:v4.0.1-openvino
           ports:
             - name: http
               containerPort: 3003
@@ -46,6 +46,9 @@ spec:
           env:
             - name: TZ
               value: America/New_York
+          securityContext:
+            # Required for containerd cgroup device access to /dev/dri/renderD128 (Intel OpenVINO).
+            privileged: true
           volumeMounts:
             - name: model-cache
               mountPath: /cache
