@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: qwen-asr
+  name: asr
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "3"
@@ -12,10 +12,10 @@ spec:
   source:
     repoURL: https://github.com/reiganarmstrong/homelab.git
     targetRevision: main
-    path: apps/qwen-asr
+    path: apps/asr
   destination:
     server: https://kubernetes.default.svc
-    namespace: qwen-asr
+    namespace: asr
   syncPolicy:
     automated:
       prune: true

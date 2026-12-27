@@ -13,7 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("qwen_backend", ROOT / "src/qwen_backend.py")
+spec = importlib.util.spec_from_file_location("asr_backend", ROOT / "src/asr_backend.py")
 backend = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backend)
 MODEL = "cohere-transcribe-2.0"

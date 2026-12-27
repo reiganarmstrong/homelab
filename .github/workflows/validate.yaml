@@ -29,7 +29,7 @@ jobs:
             apps/home-assistant \
             apps/jellyfin \
             apps/immich \
-            apps/qwen-asr \
+            apps/asr \
             apps/workouts \
             apps/obsidian-livesync \
             apps/obsidian-mcp \

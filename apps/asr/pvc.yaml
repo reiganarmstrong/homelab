@@ -3,8 +3,8 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: qwen-asr-models
-  namespace: qwen-asr
+  name: asr-models
+  namespace: asr
 spec:
   accessModes:
     - ReadWriteOnce

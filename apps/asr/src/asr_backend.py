@@ -262,7 +262,7 @@ def make_handler(recognizer, model_id, timeout=300):
                     self.reply(200, text, "text/plain; charset=utf-8")
                 elif output_format == "verbose_json":
                     # iOS clients request the verbose envelope for dictation.
-                    # Qwen has no alignment timestamps; empty arrays preserve
+                    # Timestamps are disabled on the backend; empty arrays preserve
                     # the schema without inventing segment or word timings.
                     self.reply(200, {"task": "transcribe", "duration": len(pcm) / SAMPLE_RATE,
                                      "text": text, "segments": [], "words": []})

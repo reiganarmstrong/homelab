@@ -1,8 +1,8 @@
 # Self-contained ASR runtime image (Cohere Transcribe 2 via transcribe.cpp) for Intel Arc Vulkan in k3s.
 #
 # Build & import into k3s on `pc`:
-#   docker build -t localhost/qwen-asr:v2 apps/qwen-asr
-#   docker save localhost/qwen-asr:v2 | sudo k3s ctr images import -
+#   docker build -t localhost/asr:v1 apps/asr
+#   docker save localhost/asr:v1 | sudo k3s ctr images import -
 
 FROM ubuntu:26.04 AS builder
 
@@ -53,7 +53,7 @@ WORKDIR /app
 
 COPY --from=builder /dist/lib/ /app/lib/
 COPY --from=builder /src/transcribe.cpp/bindings/python/src/ /app/python/
-COPY src/qwen_backend.py /app/qwen_backend.py
+COPY src/asr_backend.py /app/asr_backend.py
 COPY src/gateway.py /app/gateway.py
 
 ENV PYTHONPATH=/app/python \

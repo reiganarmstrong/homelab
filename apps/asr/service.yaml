@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: qwen-asr
-  namespace: qwen-asr
+  name: asr
+  namespace: asr
   labels:
-    app.kubernetes.io/name: qwen-asr
+    app.kubernetes.io/name: asr
 spec:
   type: ClusterIP
   selector:
-    app.kubernetes.io/name: qwen-asr
+    app.kubernetes.io/name: asr
   ports:
     - name: http
       port: 8178

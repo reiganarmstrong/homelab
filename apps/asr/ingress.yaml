@@ -1,0 +1,17 @@
+# Exposes the OpenAI-compatible ASR transcription API privately at:
+#   https://asr.<your-tailnet>.ts.net
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: asr
+  namespace: asr
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - asr
+  defaultBackend:
+    service:
+      name: asr
+      port:
+        number: 8178
