@@ -1,4 +1,4 @@
-"""Keep Qwen warm on Vulkan behind the authenticated localhost gateway.
+"""Keep the ASR model warm on Vulkan behind the authenticated localhost gateway.
 
 The pinned transcribe.cpp checkout supplies the matching Python binding and
 native library. PCM16 mono 16 kHz WAV (as uploaded by TypeWhisper) is decoded
@@ -55,7 +55,7 @@ def parse_upload(content_type, body, model_id):
     except UnicodeDecodeError as exc:
         raise InvalidUpload("Upload fields must be UTF-8") from exc
     if model != model_id:
-        raise InvalidUpload("Select the server's qwen3-asr-1.7b model in your client")
+        raise InvalidUpload(f"Select the server's {model_id} model in your client")
     if output_format not in {"json", "text", "verbose_json"}:
         raise InvalidUpload("Only json, verbose_json and text response formats are supported")
     if len(prompt) > 4096:
@@ -189,7 +189,7 @@ class Recognizer:
         # Compile/allocate the inference path before advertising readiness.
         self.session.run(array.array("f", [0.0]) * SAMPLE_RATE,
                          language=self.language, timestamps="none")
-        print(f"Qwen ready: backend=vulkan device={self.device.description}", flush=True)
+        print(f"ASR ready: model={os.environ.get('HANDY_MODEL_ID', 'unknown')} backend=vulkan device={self.device.description}", flush=True)
 
     def transcribe(self, pcm, language, prompt):
         language = language or self.language
@@ -275,7 +275,7 @@ def make_handler(recognizer, model_id, timeout=300):
             except Exception:
                 # Do not include native exceptions, context prompts or partial
                 # transcripts in logs or client errors.
-                self.reply(502, {"error": "Qwen could not complete this recording"})
+                self.reply(502, {"error": "Transcription backend could not complete this recording"})
             finally:
                 recognizer.lock.release()
 

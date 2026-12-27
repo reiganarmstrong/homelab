@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("qwen_backend", ROOT / "src/qwen_backend.py")
 backend = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backend)
-MODEL = "qwen3-asr-1.7b"
+MODEL = "cohere-transcribe-2.0"
 
 
 def wav_bytes(rate=16000):

@@ -40,7 +40,7 @@ class GatewayTests(unittest.TestCase):
         cls.backend_thread = threading.Thread(target=cls.backend.serve_forever, daemon=True)
         cls.backend_thread.start()
         url = f"http://127.0.0.1:{cls.backend.server_port}"
-        handler = gateway.make_handler(url, KEY, "qwen3-asr-1.7b")
+        handler = gateway.make_handler(url, KEY, "cohere-transcribe-2.0")
         cls.api = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         cls.api_thread = threading.Thread(target=cls.api.serve_forever, daemon=True)
         cls.api_thread.start()
@@ -86,7 +86,7 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/v1/models")[0], 401)
         status, result = self.request("GET", "/v1/models", headers={"Authorization": f"Bearer {KEY}"})
         self.assertEqual(status, 200)
-        self.assertEqual(result["data"][0]["id"], "qwen3-asr-1.7b")
+        self.assertEqual(result["data"][0]["id"], "cohere-transcribe-2.0")
 
     def test_oversized_upload_is_rejected_before_reading(self):
         status, _ = self.request("POST", "/v1/audio/transcriptions", b"",

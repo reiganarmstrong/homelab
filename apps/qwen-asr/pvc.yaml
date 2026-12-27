@@ -1,5 +1,5 @@
 # PersistentVolumeClaim using k3s's built-in `local-path` StorageClass.
-# Stores the verified Qwen3-ASR 1.7B and Silero VAD GGUF weights across pod restarts.
+# Stores the verified Cohere Transcribe 2 and Silero VAD GGUF weights across pod restarts.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

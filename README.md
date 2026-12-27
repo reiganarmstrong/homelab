@@ -49,7 +49,7 @@ Argo CD (root-app / App-of-Apps)
 | **Home Assistant** | `pi` | `https://homeassistant.*` | Smart home hub (`hostNetwork`, Zigbee USB dongle `/dev/zigbee`, D-Bus/Bluetooth) + **Matter Server** (`matterjs-server`) |
 | **Jellyfin** | `pc` | `https://jellyfin.*` | Media server with Intel QuickSync (`/dev/dri/renderD128`), `tag:k8s-media`, and daily S3 Glacier backup `CronJob` (06:00) with RBAC |
 | **Immich** | `pc` | `https://immich.*`<br>`https://immich-share.*` | Photo/video library (Server + OpenVINO ML + VectorChord Postgres + Valkey), `tag:k8s-media`, daily S3 Glacier backup `CronJob` (04:00), and **Immich Public Proxy** exposed via Tailscale Funnel (`tag:k8s-funnel`) |
-| **Qwen3-ASR** | `pc` | `https://qwen-asr.*` | Self-contained OpenAI-compatible speech-to-text API (`apps/qwen-asr`, local image `localhost/qwen-asr:v1` with `transcribe.cpp` + `ffmpeg`), Intel Arc A750 Vulkan GPU backend + Bearer-authenticated gateway sidecar + SHA256-verified GGUF model initContainer |
+| **Cohere Transcribe 2** (`qwen-asr`) | `pc` | `https://qwen-asr.*` | Self-contained OpenAI-compatible speech-to-text API (`apps/qwen-asr`, local image `localhost/qwen-asr:v2` with `transcribe.cpp` + `ffmpeg`), Cohere Transcribe 2 (2B Q8_0) on Intel Arc A750 Vulkan GPU + Bearer-authenticated gateway sidecar + SHA256-verified GGUF model initContainer |
 | **Workouts PWA** | `pc` | `https://workouts.*` | Remote Kustomize overlay pulling [`workouts-pwa`](https://github.com/reiganarmstrong/workouts-pwa) + bundled Postgres, WebAuthn Passkeys & Web Push config, `tag:k8s-media` |
 | **Obsidian LiveSync** | `pc` | `https://livesync.*` | CouchDB backend for Obsidian Self-hosted LiveSync + headless `livesync-cli` daemon mirroring the vault to `/home/reagan/obsidian-vault` on `pc` |
 | **Obsidian MCP** | `pc` | `https://obsidian-mcp.*` | Private Markdown vault MCP server mounting `/home/reagan/obsidian-vault`, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots |
@@ -100,10 +100,10 @@ Argo CD (root-app / App-of-Apps)
    - `/homelab/tailscale/oauth-client-secret`
 3. **Install k3s and bootstrap Argo CD on `pc`** — review and run [bootstrap/scripts/bootstrap.sh](bootstrap/scripts/bootstrap.sh).
 4. **Join the Raspberry Pi (`pi`) worker node** — review and run [bootstrap/scripts/join-pi.sh](bootstrap/scripts/join-pi.sh).
-5. **Build & import the local Qwen3-ASR image on `pc`** (if deploying `qwen-asr`):
+5. **Build & import the local ASR image on `pc`** (if deploying `qwen-asr`):
    ```bash
-   docker build -t localhost/qwen-asr:v1 apps/qwen-asr
-   docker save localhost/qwen-asr:v1 | sudo k3s ctr images import -
+   docker build -t localhost/qwen-asr:v2 apps/qwen-asr
+   docker save localhost/qwen-asr:v2 | sudo k3s ctr images import -
    ```
 6. **Access Argo CD** at `https://argocd.<your-tailnet>.ts.net` and watch it sync the entire cluster from Git!
 

@@ -1,6 +1,6 @@
-# OpenAI-compatible Qwen3-ASR transcription API (sidecar pattern):
+# OpenAI-compatible Cohere Transcribe 2 API (sidecar pattern):
 # - `download-models` initContainer: ensures pinned GGUF weights exist & pass SHA256
-# - `qwen-backend`: runs Qwen3-ASR 1.7B on the Intel Arc A750 Vulkan GPU (localhost:8177)
+# - `qwen-backend`: runs Cohere Transcribe 2 (2B Q8_0) on the Intel Arc A750 Vulkan GPU (localhost:8177)
 # - `openai-gateway`: authenticates Bearer tokens and exposes OpenAI API on :8178
 apiVersion: apps/v1
 kind: Deployment
@@ -35,7 +35,7 @@ spec:
           - 991
       initContainers:
         - name: download-models
-          image: localhost/qwen-asr:v1
+          image: localhost/qwen-asr:v2
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -57,10 +57,12 @@ spec:
                 printf '%s  %s\n' "$sha" "$tmp" | sha256sum -c -
                 mv "$tmp" "$file"
               }
+              # Remove retired Qwen3-ASR weights to keep the 4Gi PVC clean.
+              rm -f /models/Qwen3-ASR-1.7B-Q8_0.gguf /models/Qwen3-ASR-1.7B-Q8_0.gguf.tmp
               fetch \
-                "Qwen3-ASR-1.7B-Q8_0.gguf" \
-                "https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf/resolve/0e0a596e3959c3f3f2ab7d443a5b6f0f4a4bba6f/Qwen3-ASR-1.7B-Q8_0.gguf" \
-                "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7"
+                "cohere-transcribe-2.0-Q8_0.gguf" \
+                "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q8_0.gguf" \
+                "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca"
               fetch \
                 "silero-vad-v6.2-F32.gguf" \
                 "https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/a9b2d61c20ae4ddf3644edb34969e8185a485448/silero-vad-v6.2-F32.gguf" \
@@ -78,16 +80,16 @@ spec:
               memory: 256Mi
       containers:
         - name: qwen-backend
-          image: localhost/qwen-asr:v1
+          image: localhost/qwen-asr:v2
           imagePullPolicy: IfNotPresent
           command: ["python3", "/app/qwen_backend.py"]
           env:
             - name: HANDY_MODEL_PATH
-              value: /models/Qwen3-ASR-1.7B-Q8_0.gguf
+              value: /models/cohere-transcribe-2.0-Q8_0.gguf
             - name: HANDY_VAD_PATH
               value: /models/silero-vad-v6.2-F32.gguf
             - name: HANDY_MODEL_ID
-              value: qwen3-asr-1.7b
+              value: cohere-transcribe-2.0
             - name: HANDY_GPU_MATCH
               value: "Intel.*Arc"
             - name: HANDY_THREADS
@@ -124,7 +126,7 @@ spec:
               memory: 6Gi
 
         - name: openai-gateway
-          image: localhost/qwen-asr:v1
+          image: localhost/qwen-asr:v2
           imagePullPolicy: IfNotPresent
           command: ["python3", "/app/gateway.py"]
           ports:
@@ -141,7 +143,7 @@ spec:
             - name: HANDY_API_PORT
               value: "8178"
             - name: HANDY_MODEL_ID
-              value: qwen3-asr-1.7b
+              value: cohere-transcribe-2.0
             - name: HANDY_REQUEST_TIMEOUT
               value: "300"
           securityContext:
