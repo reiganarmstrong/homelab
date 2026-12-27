@@ -24,7 +24,7 @@ spec:
             kubernetes.io/hostname: pc
           containers:
             - name: backup
-              image: postgres:14-alpine
+              image: postgres:19-alpine
               command:
                 - /bin/sh
                 - -ec
