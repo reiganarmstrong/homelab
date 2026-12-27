@@ -88,7 +88,7 @@ All application secrets live under `/homelab/*` as Standard `SecureString` param
 | **Beszel** | `/homelab/beszel/agent-key` |
 | **Jellyfin Backups** | `/homelab/jellyfin/s3-bucket`, `/homelab/jellyfin/aws-access-key-id`, `/homelab/jellyfin/aws-secret-access-key` |
 | **Immich & Backups** | `/homelab/immich/db-password`, `/homelab/immich/s3-bucket`, `/homelab/immich/aws-access-key-id`, `/homelab/immich/aws-secret-access-key` |
-| **ASR** | `/homelab/qwen-asr/api-key` |
+| **ASR** | `/homelab/asr/api-key` |
 | **Workouts PWA** | `/homelab/workouts/bootstrap-secret`, `/homelab/workouts/vapid-public-key`, `/homelab/workouts/vapid-private-key`, `/homelab/workouts/postgres-password` |
 | **Obsidian LiveSync** | `/homelab/obsidian-livesync/couchdb-user`, `/homelab/obsidian-livesync/couchdb-password` |
 | **Obsidian MCP** | `/homelab/obsidian-mcp/token`, `/homelab/obsidian-mcp/tunnel-id`, `/homelab/obsidian-mcp/runtime-key` |
