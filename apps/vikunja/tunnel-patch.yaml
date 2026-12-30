@@ -32,6 +32,8 @@ spec:
             limits:
               cpu: "1"
               memory: 256Mi
+      # Use Vikunja's own readiness probe for the Tailscale Service.
+      # The tunnel's /readyz can stay failed after Vikunja recovers.
       containers:
         - name: tunnel
           image: python:3.12-slim
@@ -43,7 +45,6 @@ spec:
             - "--mcp.extra-headers=Authorization: env:VIKUNJA_MCP_AUTH_HEADER"
             - "--mcp.discovery-extra-headers=Authorization: env:VIKUNJA_MCP_AUTH_HEADER"
             - --mcp.oauth-discovery=disabled
-            - --mcp.startup-wait-timeout=30s
           envFrom:
             - secretRef:
                 name: vikunja-tunnel-secrets
@@ -52,13 +53,6 @@ spec:
               value: /tmp
           securityContext: *locked
           resources: *tunnelResources
-          readinessProbe:
-            exec:
-              command:
-                - python
-                - -c
-                - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"
-            timeoutSeconds: 4
           volumeMounts:
             - name: tunnel
               mountPath: /opt/tunnel
