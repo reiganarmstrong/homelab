@@ -31,7 +31,7 @@ spec:
                 - /bin/bash
                 - -ec
                 - |
-                  yum install -y -q tar zstd curl >/dev/null
+                  yum install -y -q tar zstd >/dev/null
                   curl -fsSL "https://dl.k8s.io/release/v1.32.2/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl
                   chmod +x /usr/local/bin/kubectl
                   /scripts/backup.sh
