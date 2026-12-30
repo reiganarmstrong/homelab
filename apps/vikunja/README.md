@@ -2,7 +2,9 @@
 
 Self-hosted [Vikunja](https://vikunja.io/) (`>=2.7.0`, built-in `/api/v2/mcp` and CalDAV) backed by a dedicated PostgreSQL 16 deployment on `pc`.
 
+- **Current state**: Deployed with single-user registration disabled (`VIKUNJA_SERVICE_ENABLEREGISTRATION="false"` in `apps/vikunja/base/vikunja.yaml`) and the Phase 2 OpenAI Secure MCP Tunnel sidecar enabled in `apps/vikunja/kustomization.yaml`.
 - **Network**: Tailnet-only at `https://vikunja.tail2b6521.ts.net` (`NetworkPolicy` allows port `3456` ingress strictly from the Tailscale ingress proxy pod; Postgres port `5432` allows ingress strictly from the `vikunja` pod). Zero Funnel or public DNS exposure.
+- **Tailscale readiness**: The `tunnel` sidecar intentionally omits a `/readyz` readiness probe so the Tailscale `Service` tracks Vikunja's own `/api/v1/info` readiness probe and stays reachable even if the OpenAI MCP tunnel stalls.
 - **iOS / Apple Reminders**: Hybrid first-party workflow — Apple Reminders via built-in CalDAV for Siri, widgets, and native alerts + Vikunja PWA (Safari → *Add to Home Screen*) for labels, filters, and full task management.
 - **Backups**: Tracked in GitHub issue #16 (online `pg_dump` + `/app/vikunja/files` PVC to S3 Glacier).
 
@@ -29,20 +31,21 @@ Self-hosted [Vikunja](https://vikunja.io/) (`>=2.7.0`, built-in `/api/v2/mcp` an
 
 ---
 
-## Phase 2: Enable OpenAI Secure MCP Tunnel (ChatGPT / Dots)
+## Phase 2: OpenAI Secure MCP Tunnel (ChatGPT / Dots)
+
+Currently enabled in `apps/vikunja/kustomization.yaml` (`tunnel-secret.yaml` + `tunnel-patch.yaml`). For a fresh deployment:
 
 1. **Create Phase 2 AWS SSM Parameter Store secrets (`us-east-1`, Standard `SecureString`)**:
    - `/homelab/vikunja/mcp-auth-header` — full header value: `Bearer <ChatGPT Dots Vikunja MCP token>`
    - `/homelab/vikunja/tunnel-id` — OpenAI tunnel ID for Vikunja
    - `/homelab/vikunja/runtime-key` — OpenAI API key restricted to `Tunnels Read` and `Tunnels Use`
 
-2. **Enable the tunnel sidecar in Git**:
-   - In `apps/vikunja/kustomization.yaml`, uncomment `- tunnel-secret.yaml` under `resources` and uncomment the `patches` block referencing `tunnel-patch.yaml`.
+2. **Enable & verify the tunnel sidecar in Git**:
+   - Ensure `- tunnel-secret.yaml` and the `tunnel-patch.yaml` patch are active in `apps/vikunja/kustomization.yaml`.
    - Render locally with `kustomize build apps/vikunja` to verify the `install-tunnel` initContainer and `tunnel` sidecar before pushing.
 
 3. **Verify in ChatGPT / Dots**:
    - Select the Vikunja tunnel ID in ChatGPT developer/app settings and test creating, reading, updating, and completing a throwaway task.
-   - Optionally ask Dots to copy over any active iCloud Reminders into Vikunja.
 
 ---
 

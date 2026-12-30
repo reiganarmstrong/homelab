@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time bootstrap script for a single-node k3s + Argo CD + ESO + Tailscale homelab.
+# One-time bootstrap script for the control-plane node (`pc`) in a k3s + Argo CD + ESO + Tailscale homelab.
 # Review each step before running! Requires sudo for k3s installation.
 set -euo pipefail
 

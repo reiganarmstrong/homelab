@@ -80,7 +80,7 @@ Then create an OAuth client (Admin Console → Settings → OAuth clients) with:
 
 ## 5. SSM Parameters Used Across Workloads
 
-All application secrets live under `/homelab/*` as Standard `SecureString` parameters and are synced by `ExternalSecret` manifests:
+All application secrets live under `/homelab/*` as Standard `SecureString` parameters and are synced by `external-secrets.io/v1` `ExternalSecret` manifests via the `aws-ssm` `ClusterSecretStore`:
 
 | Component | Parameter Paths |
 | :--- | :--- |

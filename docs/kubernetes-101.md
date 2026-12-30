@@ -16,6 +16,9 @@ If you're coming from **Docker Compose** and **systemd**, here is how every piec
 | `systemd` timer + service | `CronJob` | Runs a container on a cron schedule (perfect for S3 Glacier backups). |
 | Host daemon on every server | `DaemonSet` | Ensures one copy of a pod runs on every node in the cluster (e.g., node monitoring agents). |
 | Separate compose projects | `Namespace` | Logical folder/isolation boundary inside the cluster (e.g., `argocd`, `beszel`, `tailscale`). |
+| Firewall / isolated Docker networks | `NetworkPolicy` | Restricts which pods can talk to a workload (e.g., allowing only the Tailscale ingress proxy to reach `obsidian-mcp` or `vikunja`). |
+| Pinning a stack to a specific host | `nodeSelector` | Schedules a pod onto a specific node (`pc` for Intel GPU / `/mnt/sp-slc-1`, `pi` for Zigbee USB & Bluetooth). |
+| Setup script / companion container | `initContainer` & Sidecar | `initContainers` run to completion before app startup (e.g., verifying GGUF models or installing `tunnel-client`); sidecars run alongside the main container in the same pod (e.g., OpenAI MCP tunnel or ASR gateway). |
 
 ---
 
@@ -59,6 +62,12 @@ kubectl get applications -n argocd
 # Check if External Secrets synced properly from AWS SSM
 kubectl get externalsecrets -A
 
+# Check scheduled backup CronJobs and recent runs
+kubectl get cronjobs,jobs -A
+
 # View logs for a pod
 kubectl logs -n beszel deploy/beszel-hub -f
+
+# Locally validate a Kustomize overlay (same check CI runs)
+kustomize build apps/vikunja | kubeconform -strict -ignore-missing-schemas -summary
 ```

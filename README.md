@@ -2,7 +2,7 @@
 
 A multi-node, mixed-architecture **Kubernetes (`k3s`) + GitOps (`Argo CD`)** homelab (`pc` amd64 control-plane/worker + `pi` arm64 worker) managed declaratively from this repository, featuring:
 
-- **Cluster**: Two-node [k3s](https://k3s.io/) cluster (`pc` Ubuntu x86_64 server with Intel Arc A750 / iGPU + `pi` Raspberry Pi ARM64 agent with Zigbee USB dongle & Bluetooth), using `local-path` PVCs, `/srv/*` `hostPath` storage, and `nodeSelector` workload pinning
+- **Cluster**: Two-node [k3s](https://k3s.io/) cluster (`pc` Ubuntu x86_64 server with Intel Arc A750 / iGPU + `pi` Raspberry Pi ARM64 agent with Zigbee USB dongle & Bluetooth), using `local-path` PVCs, `hostPath` storage (`/mnt/sp-slc-1/*` and `/home/reagan/obsidian-vault` on `pc`, `/srv/*` on `pi`), and `nodeSelector` workload pinning
 - **GitOps**: [Argo CD](https://argo-cd.readthedocs.io/) using the **App-of-Apps** pattern with Sync Waves (`prune: true`, `selfHeal: true`)
 - **Secrets Management**: [External Secrets Operator (ESO)](https://external-secrets.io/) synced from **AWS Systems Manager (SSM) Parameter Store** (Standard `SecureString` — $0/mo, zero plaintext secrets in Git)
 - **Networking & HTTPS**: [Tailscale Kubernetes Operator](https://tailscale.com/kb/1236/kubernetes-operator) — containerized Tailscale proxies giving every app a private `https://<app>.<tailnet>.ts.net` URL with automatic TLS, ACL tag scoping (`tag:k8s`, `tag:k8s-media`), selective Tailscale Funnel (`tag:k8s-funnel`) for public share links, and zero open router ports
@@ -49,11 +49,11 @@ Argo CD (root-app / App-of-Apps)
 | **Home Assistant** | `pi` | `https://homeassistant.*` | Smart home hub (`hostNetwork`, Zigbee USB dongle `/dev/zigbee`, D-Bus/Bluetooth) + **Matter Server** (`matterjs-server`) |
 | **Jellyfin** | `pc` | `https://jellyfin.*` | Media server with Intel QuickSync (`/dev/dri/renderD128`), `tag:k8s-media`, and daily S3 Glacier backup `CronJob` (06:00) with RBAC |
 | **Immich** | `pc` | `https://immich.*`<br>`https://immich-share.*` | Photo/video library (Server + OpenVINO ML + VectorChord Postgres + Valkey), `tag:k8s-media`, daily S3 Glacier backup `CronJob` (04:00), and **Immich Public Proxy** exposed via Tailscale Funnel (`tag:k8s-funnel`) |
-| **ASR** | `pc` | `https://asr.*` | Self-contained OpenAI-compatible speech-to-text API (`apps/asr`, local image `localhost/asr:v1` with `transcribe.cpp` + `ffmpeg`), Cohere Transcribe 2 (2B Q8_0) on Intel Arc A750 Vulkan GPU + Bearer-authenticated gateway sidecar + SHA256-verified GGUF model initContainer |
+| **ASR** | `pc` | `https://asr.*` | Self-contained OpenAI-compatible speech-to-text API (`apps/asr`, local image `localhost/asr:v1` with `transcribe.cpp` + `ffmpeg`), Cohere Transcribe 2 (2B Q8_0) + Silero VAD v6.2 on Intel Arc A750 Vulkan GPU, Bearer-authenticated gateway sidecar, and SHA256-verified GGUF model `initContainer` |
 | **Workouts PWA** | `pc` | `https://workouts.*` | Remote Kustomize overlay pulling [`workouts-pwa`](https://github.com/reiganarmstrong/workouts-pwa) + bundled Postgres, WebAuthn Passkeys & Web Push config, `tag:k8s-media` |
 | **Obsidian LiveSync** | `pc` | `https://livesync.*` | CouchDB backend for Obsidian Self-hosted LiveSync + headless `livesync-cli` daemon mirroring the vault to `/home/reagan/obsidian-vault` on `pc` |
-| **Obsidian MCP** | `pc` | `https://obsidian-mcp.*` | Private Markdown vault MCP server mounting `/home/reagan/obsidian-vault`, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots |
-| **Vikunja** | `pc` | `https://vikunja.*` | Self-hosted tasks/reminders (`v2.9.1`) + PostgreSQL 16, Apple Reminders CalDAV sync (`/dav/`), built-in `/api/v2/mcp` for local agents, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots |
+| **Obsidian MCP** | `pc` | `https://obsidian-mcp.*` | Private Markdown vault MCP server mounting `/home/reagan/obsidian-vault`, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots ([details](apps/obsidian-mcp/README.md)) |
+| **Vikunja** | `pc` | `https://vikunja.*` | Self-hosted tasks/reminders + PostgreSQL 16, Apple Reminders CalDAV sync (`/dav/`), built-in `/api/v2/mcp` for local agents, strict `NetworkPolicy`, and outbound-only OpenAI `tunnel-client` sidecar for ChatGPT / Dots ([details](apps/vikunja/README.md)) |
 
 ---
 
@@ -73,13 +73,13 @@ Argo CD (root-app / App-of-Apps)
 │   └── tailscale-operator/     # ExternalSecret pulling Tailscale OAuth creds from AWS SSM
 ├── apps/
 │   ├── applications/           # Argo CD Applications for all user-facing workloads (Wave 3)
+│   ├── asr/                    # ASR Dockerfile, Python backend/gateway, tests & K8s manifests
 │   ├── beszel/                 # Beszel Hub + Intel/ARM agent DaemonSets
 │   ├── home-assistant/         # Home Assistant + Matter Server (pinned to pi)
 │   ├── immich/                 # Immich stack + OpenVINO ML + Public Proxy + S3 backup CronJob
 │   ├── jellyfin/               # Jellyfin + Intel QuickSync + S3 backup CronJob & RBAC
 │   ├── obsidian-livesync/      # CouchDB + headless livesync-cli vault mirror
 │   ├── obsidian-mcp/           # Private Obsidian vault MCP server + OpenAI tunnel sidecar
-│   ├── asr/                    # ASR Dockerfile, Python backend/gateway, tests & K8s manifests
 │   ├── vikunja/                # Vikunja + Postgres 16 + CalDAV + built-in MCP + OpenAI tunnel sidecar
 │   └── workouts/               # Workouts PWA remote Kustomize overlay + ExternalSecret
 ├── docs/
@@ -89,6 +89,15 @@ Argo CD (root-app / App-of-Apps)
 └── .github/workflows/
     └── validate.yaml           # CI: Kustomize build + kubeconform strict manifest validation
 ```
+
+---
+
+## Documentation
+
+- [docs/kubernetes-101.md](docs/kubernetes-101.md) — Docker Compose → Kubernetes mental model, Argo CD Sync Waves, and day-1 `kubectl` commands
+- [docs/aws-ssm-setup.md](docs/aws-ssm-setup.md) — AWS IAM policy, SSM Parameter Store paths (`/homelab/*`), and Tailscale ACL tags
+- [apps/obsidian-mcp/README.md](apps/obsidian-mcp/README.md) — Obsidian MCP vault mount, tunnel testing, and revocation
+- [apps/vikunja/README.md](apps/vikunja/README.md) — Vikunja deployment, Apple Reminders CalDAV setup, local agent MCP, and OpenAI tunnel operations
 
 ---
 
